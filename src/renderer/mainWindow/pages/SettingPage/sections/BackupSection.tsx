@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsCard } from '../components/SettingsCard';
+import { MusixImport } from './MusixImport';
 import { SettingRow } from '../components/SettingRow';
 import { RadioGroup } from '@renderer/mainWindow/components/ui/RadioGroup';
 import { Input } from '@renderer/mainWindow/components/ui/Input';
@@ -244,6 +245,7 @@ export function BackupSection() {
                 }
             />
 
+            <MusixImport disabled={operating} />
             {backupMode === 'file' ? (
                 <div className="p-setting__action-row">
                     <Button

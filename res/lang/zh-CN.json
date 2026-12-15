@@ -1,4 +1,22 @@
 {
+    "musix": {
+        "title": "导入 Musix 歌单",
+        "hint": "请先扫描本地音乐。选择 .musix.json 后会读取本地音频核对哈希，仅补充缺少的歌曲。",
+        "choose": "选择文件",
+        "checking": "正在核对本地音乐",
+        "new": "新建",
+        "update": "补充",
+        "missing": "未匹配",
+        "ambiguous": "匹配歧义",
+        "unreadable": "无法校验",
+        "empty": "没有可新增的歌曲或歌单",
+        "notice": "仅写入简介带对应 Musix ID 的歌单。同名的其他歌单不受影响。请保留简介中的标记。",
+        "apply": "确认导入",
+        "done": "已核对导入结果。未匹配的歌曲可在重新扫描后再次导入。",
+        "failed": "读取失败。请检查 v1 快照（最大 32 MiB）、本地曲库及重复的 Musix 标记。",
+        "interrupted": "导入中断，部分更改可能已保存。请检查歌单并重新预览。",
+        "working": "正在导入…"
+    },
     "common": {
         "cancel": "取消",
         "confirm": "确认",

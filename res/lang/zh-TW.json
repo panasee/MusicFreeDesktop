@@ -1,4 +1,22 @@
 {
+    "musix": {
+        "title": "匯入 Musix 歌單",
+        "hint": "請先掃描本機音樂。選取 .musix.json 後會讀取本機音訊核對雜湊，僅補上缺少的歌曲。",
+        "choose": "選取檔案",
+        "checking": "正在核對本機音樂",
+        "new": "新增",
+        "update": "補上",
+        "missing": "未符合",
+        "ambiguous": "符合多個項目",
+        "unreadable": "無法驗證",
+        "empty": "沒有可新增的歌曲或歌單",
+        "notice": "僅寫入簡介含對應 Musix ID 的歌單。其他同名歌單不受影響。請保留簡介中的標記。",
+        "apply": "確認匯入",
+        "done": "已核對匯入結果。未符合的歌曲可在重新掃描後再次匯入。",
+        "failed": "讀取失敗。請檢查 v1 快照（最大 32 MiB）、本機曲庫及重複的 Musix 標記。",
+        "interrupted": "匯入中斷，部分變更可能已儲存。請檢查歌單並重新預覽。",
+        "working": "正在匯入…"
+    },
     "common": {
         "cancel": "取消",
         "confirm": "確認",
