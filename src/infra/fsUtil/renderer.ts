@@ -10,6 +10,9 @@ import { CONTEXT_BRIDGE_KEY } from './common/constant';
 const mod = window[CONTEXT_BRIDGE_KEY as any] as unknown as IFsUtilMod;
 
 class FsUtilRenderer {
+    public audioStamp = mod.audioStamp;
+    public hashAudio = mod.hashAudio;
+
     /**
      * 写入文件。
      * @param path 文件路径

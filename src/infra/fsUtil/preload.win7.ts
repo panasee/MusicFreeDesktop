@@ -13,6 +13,7 @@ import { contextBridge } from 'electron';
 import fsp from 'fs/promises';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { audioStamp, hashAudio } from './audioHash';
 import { CONTEXT_BRIDGE_KEY } from './common/constant';
 
 // ─── 文件操作 ───
@@ -79,6 +80,8 @@ const pathSep = path.sep;
 // ─── 暴露 API ───
 
 const mod = {
+    audioStamp,
+    hashAudio,
     writeFile,
     readFile,
     isFile,

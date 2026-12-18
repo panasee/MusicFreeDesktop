@@ -1,7 +1,7 @@
 {
     "musix": {
         "title": "Import Musix playlists",
-        "hint": "Scan local music first. Choose a .musix.json file to verify audio hashes and add missing tracks only.",
+        "hint": "Scan local music first. Mirror replaces managed membership, order and names and may delete linked playlists. Writes require a backup.",
         "choose": "Choose file",
         "checking": "Checking local tracks",
         "new": "Create",
@@ -13,9 +13,23 @@
         "notice": "Only playlists marked with the matching Musix ID will be updated. Keep this marker in the description.",
         "apply": "Import changes",
         "done": "Import verified. Scan again to retry unmatched tracks.",
-        "failed": "Check the v1 snapshot (up to 32 MiB), local library and duplicate Musix markers.",
+        "failed": "Check the v1/v2 snapshot (up to 32 MiB), local library and duplicate Musix markers.",
         "interrupted": "Import interrupted. Some changes may be saved. Check playlists and preview again.",
-        "working": "Importing…"
+        "working": "Importing…",
+        "mirror": "Mirror",
+        "append": "Add missing only",
+        "full": "Full verification",
+        "fast": "Incremental verification",
+        "legacy": "Legacy snapshots only support adding missing tracks. Export v2 for mirror.",
+        "stale": "Import blocked. Older or conflicting revision.",
+        "foreign": "Library or playlist identity mismatch. Import blocked.",
+        "noBackup": "Backup canceled, failed or too large. No playlists changed.",
+        "drop": "Delete playlist",
+        "skipped": "Skipped incomplete playlists",
+        "confirm": "Back up and mirror",
+        "record": "Link this version",
+        "edition": "Release number",
+        "order": "Use snapshot order"
     },
     "common": {
         "cancel": "Cancel",

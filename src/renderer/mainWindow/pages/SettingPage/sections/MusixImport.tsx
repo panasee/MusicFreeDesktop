@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import backup from '@infra/backup/renderer';
+import systemUtil from '@infra/systemUtil/renderer';
 import fsUtil from '@infra/fsUtil/renderer';
 import localMusic from '@infra/localMusic/renderer';
 import playlist from '@infra/playlist/renderer';
@@ -11,7 +13,16 @@ import type {
 } from '@appTypes/infra/playlist';
 import { Button } from '@renderer/mainWindow/components/ui/Button';
 import { SettingRow } from '../components/SettingRow';
-import { parseSnapshot, preview, applyPreview, maxBytes, type Port, type Preview } from './musix';
+import { cacheFile } from './musixCache';
+import {
+    hashCache,
+    parseSnapshot,
+    preview,
+    applyPreview,
+    maxBytes,
+    type Port,
+    type Preview,
+} from './musix';
 
 type Item = IMusic.IMusicItem;
 // 复用现有 preload 方法，等待实际写入，避免把乐观更新当成成功。
@@ -26,11 +37,35 @@ const bridge = (
                 description: string;
             }): Promise<ILocalPlaylistMeta>;
             addMusic(id: string, items: Item[]): Promise<IAddMusicResult>;
+            updatePlaylist(params: { id: string; title: string }): Promise<void>;
+            deletePlaylist(id: string): Promise<void>;
+            removeMusic(id: string, items: IMedia.IMediaBase[]): Promise<void>;
             updateMusicOrder: Port<Item>['order'];
         }
     >
 )[CONTEXT_BRIDGE_KEY];
+const store = {
+    get: (key: string) => localStorage.getItem('musix.' + key) ?? undefined,
+    set: (key: string, value: string) => localStorage.setItem('musix.' + key, value),
+};
 const port: Port<Item> = {
+    backup: async () => {
+        const file = await systemUtil.showSaveDialog({
+            defaultPath: 'MusicFreeBackup_' + Date.now() + '.json',
+            filters: [{ name: 'MusicFree', extensions: ['json'] }],
+        });
+        if (
+            file.canceled ||
+            !file.filePath ||
+            !file.filePath.toLowerCase().endsWith('.json') ||
+            (await fsUtil.isFile(file.filePath)) ||
+            !(await backup.backupToFile(file.filePath)).success
+        )
+            throw new Error('musix.noBackup');
+    },
+    rename: (id, title) => bridge.updatePlaylist({ id, title }),
+    drop: (id) => bridge.deletePlaylist(id),
+    remove: (id, items) => bridge.removeMusic(id, items),
     list: async () =>
         (await bridge.getAllPlaylists()).filter(
             (p) => p.type === 'user' && p.id !== DEFAULT_FAVORITE_PLAYLIST_ID,
@@ -50,17 +85,12 @@ async function sha256(buffer: BufferSource) {
     const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
     return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
-async function inspect(item: Item, sizes: ReadonlySet<number>) {
-    if (!sizes.has(item.fileSize)) return;
-    // 现有桥一次读取整个文件。限制内存占用，只用本机扫描得到的路径。
-    if (!item.localPath || item.fileSize > 128 * 1024 * 1024) throw new Error('Unsupported file');
-    const bytes = await fsUtil.readFile(item.localPath);
-    if (!(bytes instanceof Uint8Array)) throw new Error('Invalid file');
-    return sha256(bytes as Uint8Array<ArrayBuffer>);
-}
 async function commit(plan: Preview<Item>) {
-    await playlist.runAfterPendingWrites(() => applyPreview(plan, port));
-    await playlist.reloadState();
+    try {
+        await playlist.runAfterPendingWrites(() => applyPreview(plan, port, store));
+    } finally {
+        await playlist.reloadState();
+    }
 }
 
 export function MusixImport({ disabled }: { disabled: boolean }) {
@@ -73,8 +103,29 @@ export function MusixImport({ disabled }: { disabled: boolean }) {
         const data = await parseSnapshot(await file.text(), (s) =>
             sha256(new TextEncoder().encode(s)),
         );
-        return preview(data, await localMusic.getAllMusicItems(), port, inspect, progress);
+        const cache = hashCache(full ? undefined : await cacheFile(), full);
+        const result = await preview(
+            data,
+            await localMusic.getAllMusicItems(),
+            port,
+            (item, sizes) => {
+                const path = item.localPath;
+                if (!path) throw new Error('Expected local audio file');
+                return cache.inspect(
+                    path,
+                    sizes,
+                    () => fsUtil.audioStamp(path),
+                    () => fsUtil.hashAudio(path),
+                );
+            },
+            progress,
+            { mirror, store },
+        );
+        await cacheFile(cache.serialize());
+        return result;
     }
+    const [mirror, setMirror] = useState(false);
+    const [full, setFull] = useState(false);
     const [plan, setPlan] = useState<Preview<Item>>();
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
@@ -96,7 +147,17 @@ export function MusixImport({ disabled }: { disabled: boolean }) {
                 setPlan(result);
                 setMessage(result ? t(result.changes.length ? 'musix.notice' : 'musix.empty') : '');
             }
-        } catch {
+        } catch (error) {
+            if (error instanceof Error) {
+                const known = (
+                    ['musix.stale', 'musix.foreign', 'musix.legacy', 'musix.noBackup'] as const
+                ).find((k) => k === error.message);
+                if (known) {
+                    setMessage(t(known));
+                    return;
+                }
+            }
+
             setMessage(t(write ? 'musix.interrupted' : 'musix.failed'));
         } finally {
             setBusy(false);
@@ -105,14 +166,28 @@ export function MusixImport({ disabled }: { disabled: boolean }) {
     const report =
         plan &&
         [
-            ...plan.changes.map(
-                (c) =>
-                    t(c.id ? 'musix.update' : 'musix.new') +
-                    ' · ' +
-                    c.title +
-                    '  +' +
-                    c.additions.length,
+            ...(plan.publication
+                ? [
+                      t('musix.edition') +
+                          ' ' +
+                          plan.publication.sequence +
+                          ' · ' +
+                          plan.publication.library.slice(0, 8),
+                  ]
+                : []),
+            ...plan.changes.map((c) =>
+                [
+                    t(c.drop ? 'musix.drop' : c.id ? 'musix.update' : 'musix.new'),
+                    (plan.mirror && c.previous && c.previous !== c.title
+                        ? c.previous + ' → '
+                        : '') + c.title,
+                    '+' + c.additions.length + '  −' + c.removals.length,
+                    plan.mirror && !c.drop ? t('musix.order') : '',
+                ]
+                    .filter(Boolean)
+                    .join(' · '),
             ),
+            ...(plan.skipped.length ? [t('musix.skipped'), ...plan.skipped] : []),
             ...(['missing', 'ambiguous', 'unreadable'] as const).flatMap((k) =>
                 plan[k].length ? [t(`musix.${k}`) + ' (' + plan[k].length + ')', ...plan[k]] : [],
             ),
@@ -124,6 +199,24 @@ export function MusixImport({ disabled }: { disabled: boolean }) {
                 description={t('musix.hint')}
                 control={
                     <>
+                        <label>
+                            <input
+                                type="checkbox"
+                                checked={mirror}
+                                disabled={busy || disabled || !!plan}
+                                onChange={(e) => setMirror(e.target.checked)}
+                            />
+                            {t('musix.mirror')}
+                        </label>
+                        <label>
+                            <input
+                                type="checkbox"
+                                checked={full}
+                                disabled={busy || disabled || !!plan}
+                                onChange={(e) => setFull(e.target.checked)}
+                            />
+                            {t('musix.full')}
+                        </label>
                         <input
                             hidden
                             type="file"
@@ -172,13 +265,19 @@ export function MusixImport({ disabled }: { disabled: boolean }) {
                     >
                         {t('common.cancel')}
                     </Button>
-                    {!!plan.changes.length && (
+                    {(!!plan.changes.length || plan.link) && (
                         <Button
                             size="sm"
                             disabled={busy || disabled}
                             onClick={() => void run(true)}
                         >
-                            {t('musix.apply')}
+                            {t(
+                                !plan.changes.length
+                                    ? 'musix.record'
+                                    : plan.mirror
+                                      ? 'musix.confirm'
+                                      : 'musix.apply',
+                            )}
                         </Button>
                     )}
                 </div>

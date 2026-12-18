@@ -2,6 +2,8 @@
  * fsUtil 暴露给 renderer 的文件系统 API 接口契约
  */
 export interface IFsUtilMod {
+    audioStamp(path: string): Promise<{ size: number; stamp: string }>;
+    hashAudio(path: string): Promise<string>;
     writeFile(
         path: string,
         data: string | Buffer,

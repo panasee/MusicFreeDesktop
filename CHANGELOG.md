@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### 新增
 
-- 支持从 Musix 快照导入本地歌单，重复导入只补缺歌。
+- 支持增量校验 Musix 快照，可选补缺或备份后镜像更新歌单。
 - 下载管理的已下载列表支持多选，可以批量删除下载记录和本地文件（[#473](https://github.com/maotoumao/MusicFreeDesktop/issues/473)）
 - 支持关闭桌面歌词的描边（[#757](https://github.com/maotoumao/MusicFree/issues/757)）
 
@@ -36,7 +36,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
-- Import local playlists from Musix snapshots and add only missing tracks on later imports.
+- Verify Musix imports incrementally and add missing tracks or mirror playlists after backup.
 - The downloaded list in Downloads supports multi-select, to remove records or local files in bulk ([#473](https://github.com/maotoumao/MusicFreeDesktop/issues/473)).
 - Desktop lyrics stroke can now be turned off ([#757](https://github.com/maotoumao/MusicFree/issues/757)).
 
