@@ -17,6 +17,8 @@ export interface ContextMenuItemDef {
     danger?: boolean;
     /** 是否禁用 */
     disabled?: boolean;
+    /** While a file-state check is pending the button stays disabled. */
+    enabledWhen?: Promise<boolean>;
     /** 点击回调 */
     onClick?: () => void;
 }
@@ -42,8 +44,21 @@ function ContextMenuItem({
     label,
     danger = false,
     disabled = false,
+    enabledWhen,
     onClick,
 }: Omit<ContextMenuItemDef, 'id'>) {
+    const [verified, setVerified] = useState<Promise<boolean>>();
+    useEffect(() => {
+        if (!enabledWhen) return;
+        let active = true;
+        enabledWhen.then((ok) => {
+            if (active && ok) setVerified(enabledWhen);
+        });
+        return () => {
+            active = false;
+        };
+    }, [enabledWhen]);
+    disabled = disabled || (!!enabledWhen && verified !== enabledWhen);
     const classNames = cn(
         'context-menu__item',
         danger && 'context-menu__item--danger',
@@ -191,6 +206,7 @@ function ContextMenu({ visible, position, items, children, onClose, className }:
                     label={item.label}
                     danger={item.danger}
                     disabled={item.disabled}
+                    enabledWhen={item.enabledWhen}
                     onClick={() => handleItemClick(item)}
                 />
             );

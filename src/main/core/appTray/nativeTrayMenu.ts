@@ -69,6 +69,7 @@ class NativeTrayMenu {
     private lastCoverResult: CoverResult | null = null;
     /** 封面异步获取序列号，用于丢弃过期请求 */
     private coverUpdateSeq = 0;
+    private destroyed = false;
 
     private constructor(
         module: typeof import('@main/native_modules/CustomTrayMenu/CustomTrayMenu.node'),
@@ -116,6 +117,7 @@ class NativeTrayMenu {
         } catch (ex) {
             logger.error('Failed to update now playing', ex);
         }
+        if (this.destroyed) return;
         try {
             this.updateMenuItems(config);
         } catch (ex) {
@@ -130,6 +132,7 @@ class NativeTrayMenu {
 
     /** 释放资源 */
     destroy(): void {
+        this.destroyed = true;
         try {
             this.module.destroy();
         } catch (ex) {
@@ -163,6 +166,7 @@ class NativeTrayMenu {
 
         // 封面变化：先用默认封面立即更新，保证信息及时刷新
         const defaultCover = await this.getDefaultCoverResult();
+        if (this.destroyed) return;
         this.applyNowPlaying(musicItem, playerState, isFavorite, repeatMode, defaultCover);
 
         // 无封面 URL 时无需异步获取
@@ -175,7 +179,7 @@ class NativeTrayMenu {
         // 异步获取真实封面
         const seq = ++this.coverUpdateSeq;
         const coverResult = await this.fetchCover(artwork);
-        if (seq !== this.coverUpdateSeq) return;
+        if (this.destroyed || seq !== this.coverUpdateSeq) return;
 
         this.lastCoverArtwork = artwork;
         this.lastCoverResult = coverResult;

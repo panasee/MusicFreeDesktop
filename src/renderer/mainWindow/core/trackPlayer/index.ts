@@ -5,7 +5,10 @@
  * 通过 jotai atoms 驱动 UI，通过 AppSync 同步状态到辅助窗口和主进程。
  */
 import type { IMusicItemSlim } from '@appTypes/infra/playlist';
-import { PlayerState, RepeatMode, QUALITY_KEYS } from '@common/constant';
+import { PlayerState, RepeatMode, QUALITY_KEYS, LOCAL_PLUGIN_NAME } from '@common/constant';
+import localMusic from '@infra/localMusic/renderer';
+import i18n from '@infra/i18n/renderer';
+import { showToast } from '../../components/ui/Toast';
 import { isSameMedia } from '@common/mediaKey';
 import musicItemToSlim from '@common/musicItemToSlim';
 import delay from '@common/delay';
@@ -342,6 +345,8 @@ class TrackPlayer {
         } catch (e) {
             if (seq !== this.loadSeq) return;
             this.audioController.reset();
+            if (String(e).includes('MUSIX_ONEDRIVE_DISABLED') && !this.consecutiveErrors)
+                showToast(i18n.t('local_music.cloud_disabled'), { type: 'info' });
             await this.handlePlayError(targetSlim, e);
         } finally {
             if (this.loadingSeq === seq) this.loadingSeq = 0;
@@ -791,6 +796,36 @@ class TrackPlayer {
         targetQuality?: IMusic.IQualityKey,
     ): Promise<IPlugin.IMediaSourceResult | null> {
         const downloaded = downloadManager.isDownloaded(musicItem);
+        if (
+            window.globalContext.platform === 'win32' &&
+            (downloaded || musicItem.platform === LOCAL_PLUGIN_NAME)
+        ) {
+            try {
+                const url = await localMusic.cloudSource({
+                    platform: musicItem.platform,
+                    id: musicItem.id,
+                });
+                if (url) return { url, quality: downloaded?.quality ?? this.getDefaultQuality() };
+            } catch (error) {
+                // Restoring the last track at startup should never prompt for optional streaming.
+                const message = String(error);
+                if (!message.includes('MUSIX_ONEDRIVE_DISABLED')) {
+                    showToast(
+                        i18n.t(
+                            message.includes('MUSIX_ONEDRIVE_ACCOUNT')
+                                ? 'local_music.cloud_account'
+                                : message.includes('MUSIX_ONEDRIVE_REAUTH')
+                                  ? 'local_music.cloud_reauth'
+                                  : message.includes('MUSIX_ONEDRIVE_STORAGE')
+                                    ? 'local_music.cloud_storage'
+                                    : 'local_music.cloud_error',
+                        ),
+                        { type: 'error' },
+                    );
+                }
+                throw error;
+            }
+        }
         if (!downloaded) return null;
 
         // 指定了目标音质时，仅在音质匹配时使用本地文件

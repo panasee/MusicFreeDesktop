@@ -10,8 +10,14 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { IPC, CONTEXT_BRIDGE_KEY } from './common/constant';
 
 const mod = {
+    cloudSession: (action: string) => ipcRenderer.invoke(IPC.CLOUD_SESSION, action),
+    cloudSource: (item: IMedia.IMediaBase) => ipcRenderer.invoke(IPC.CLOUD_SOURCE, item),
+    storageState: (item: IMedia.IMediaBase) => ipcRenderer.invoke(IPC.STORAGE_STATE, item),
+    storageChange: (item: IMedia.IMediaBase, action: string) =>
+        ipcRenderer.invoke(IPC.STORAGE_CHANGE, item, action),
     // ─── 全量歌曲（异步 IPC） ───
-    getAllMusicItems: () => ipcRenderer.invoke(IPC.GET_ALL_MUSIC_ITEMS),
+    getAllMusicItems: (checkCloud = false) =>
+        ipcRenderer.invoke(IPC.GET_ALL_MUSIC_ITEMS, checkCloud),
 
     // ─── 扫描文件夹管理（异步 IPC） ───
     getScanFolders: () => ipcRenderer.invoke(IPC.GET_SCAN_FOLDERS),

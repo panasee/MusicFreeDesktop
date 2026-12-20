@@ -134,6 +134,7 @@ class WebAudioController extends EventEmitter<IAudioControllerEvents> implements
 
         // 从 URL 的 userinfo 部分提取 Basic Auth（如 http://user:pass@host/...）
         const { cleanUrl: url, authHeader } = this.extractBasicAuth(source.url!);
+        this.audio.preload = url.startsWith('musix-stream:') ? 'metadata' : 'auto';
         let headers = this.buildHeaders(source);
         if (authHeader) {
             if (!headers) headers = {};

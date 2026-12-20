@@ -6,6 +6,10 @@ export const SCAN_BATCH_SIZE = 100;
 
 /** IPC 通道 */
 export const IPC = {
+    CLOUD_SESSION: '@infra/local-music/cloud-session',
+    CLOUD_SOURCE: '@infra/local-music/cloud-source',
+    STORAGE_STATE: '@infra/local-music/storage-state',
+    STORAGE_CHANGE: '@infra/local-music/storage-change',
     // ─── 扫描文件夹管理 ───
     GET_SCAN_FOLDERS: '@infra/local-music/get-scan-folders',
     SYNC_SCAN_FOLDERS: '@infra/local-music/sync-scan-folders',

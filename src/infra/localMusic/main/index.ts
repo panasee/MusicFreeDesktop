@@ -10,6 +10,9 @@
  */
 
 import { ipcMain, shell } from 'electron';
+import type { IMusicItemProvider } from '@appTypes/infra/playlist';
+import { setupCloud } from './cloudPlayback';
+import { onlineFiles } from './windowsFiles';
 import { nanoid } from 'nanoid';
 import path from 'path';
 import type Database from 'better-sqlite3';
@@ -175,6 +178,7 @@ class LocalMusicManager {
         appConfig: IAppConfigReader;
         mediaMeta: IMediaMetaProvider;
         audioTag: IAudioTagWriter;
+        musicItemProvider: IMusicItemProvider;
     }) {
         if (this.isSetup) return;
         this.db = deps.db;
@@ -187,6 +191,16 @@ class LocalMusicManager {
         this.queries = createQueries(db);
 
         this.registerIpcHandlers();
+        setupCloud(
+            (platform, id) =>
+                (
+                    this.queries.getFilePathByMusicKey.get(platform, id) as
+                        { filePath: string } | undefined
+                )?.filePath,
+            () => (this.queries.getAllScanFolders.all() as IScanFolder[]).map((r) => r.folderPath),
+            deps.musicItemProvider,
+            this.mediaMeta,
+        );
 
         // 启动后 60s 空闲静默 rescan
         setTimeout(() => {
@@ -297,9 +311,14 @@ class LocalMusicManager {
 
         // ─── 获取全量 IMusicItem[]（Preload 缓存用） ───
 
-        ipcMain.handle(IPC.GET_ALL_MUSIC_ITEMS, (): IMusic.IMusicItem[] => {
+        ipcMain.handle(IPC.GET_ALL_MUSIC_ITEMS, async (_, checkCloud = false) => {
             const rows = this.queries.getAllMusic.all() as ILocalMusicItem[];
-            return this.toMusicItems(rows);
+            const items = this.toMusicItems(rows);
+            if (checkCloud) {
+                const online = await onlineFiles(rows.map((row) => row.filePath));
+                for (const item of items) if (online.has(item.localPath)) item.onlineOnly = true;
+            }
+            return items;
         });
 
         ipcMain.handle(
@@ -445,6 +464,11 @@ class LocalMusicManager {
 
             // Phase 3: 解析新增/变更文件的 metadata
             const toProcess = [...diff.added, ...diff.changed];
+            const online = await onlineFiles([
+                ...toProcess.map((f) => f.filePath),
+                ...diff.missingFormat,
+            ]);
+            diff.missingFormat = diff.missingFormat.filter((file) => !online.has(file));
             const db = this.db.getDatabase();
 
             for (let i = 0; i < toProcess.length; i += SCAN_BATCH_SIZE) {
@@ -459,6 +483,7 @@ class LocalMusicManager {
                             file.mtime,
                             scanFolderId,
                             this.mediaMeta,
+                            online.has(file.filePath),
                         );
                         items.push(item);
                     } catch {

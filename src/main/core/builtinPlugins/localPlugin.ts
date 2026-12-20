@@ -5,6 +5,7 @@ import path from 'path';
 import url from 'url';
 import i18n from '@infra/i18n/main';
 import { parseAudioMeta } from '@infra/localMusic/common/parseAudioMeta';
+import { onlineFiles } from '@infra/localMusic/main/windowsFiles';
 
 function addFileScheme(filePath: string): string {
     return filePath.startsWith('file:') ? filePath : url.pathToFileURL(filePath).toString();
@@ -18,9 +19,11 @@ function addFileScheme(filePath: string): string {
 async function parseLocalMusicItem(
     filePath: string,
     withCover = false,
+    onlineOnly?: boolean,
 ): Promise<IMusic.IMusicItem> {
     const id = createHash('md5').update(filePath).digest('hex');
-    const meta = await parseAudioMeta(filePath, { skipCovers: !withCover });
+    const remote = onlineOnly ?? (await onlineFiles([filePath])).has(filePath);
+    const meta = remote ? {} : await parseAudioMeta(filePath, { skipCovers: !withCover });
 
     return {
         id,
@@ -52,9 +55,15 @@ async function parseLocalMusicItemFolder(folderPath: string): Promise<IMusic.IMu
 
         const { default: PQueue } = await import('p-queue');
         const queue = new PQueue({ concurrency: 10 });
+        const online = await onlineFiles(musicFiles.map((f) => path.resolve(folderPath, f)));
         return queue.addAll(
             musicFiles.map(
-                (f, i) => () => parseLocalMusicItem(path.resolve(folderPath, f), i === 0),
+                (f, i) => () =>
+                    parseLocalMusicItem(
+                        path.resolve(folderPath, f),
+                        i === 0,
+                        online.has(path.resolve(folderPath, f)),
+                    ),
             ),
         );
     } catch {
@@ -66,6 +75,11 @@ const localPluginDefine: IPlugin.IPluginInstance = {
     platform: LOCAL_PLUGIN_NAME,
     _path: '', // 内建插件不从磁盘加载，无需路径
     async getMediaSource(musicItem) {
+        // Unindexed local items must never fall through to file:// for a cloud placeholder.
+        const file = musicItem.url.startsWith('file:')
+            ? url.fileURLToPath(musicItem.url)
+            : musicItem.url;
+        if ((await onlineFiles([file])).size) return null;
         return {
             url: addFileScheme(musicItem.url),
         };
@@ -76,6 +90,7 @@ const localPluginDefine: IPlugin.IPluginInstance = {
                 rawLrc: musicItem.rawLrc,
             };
         } else {
+            if (!musicItem.localPath || (await onlineFiles([musicItem.localPath])).size) return;
             const meta = await parseAudioMeta(musicItem.localPath!, {
                 skipCovers: true,
                 skipLyrics: false,
@@ -95,6 +110,8 @@ const localPluginDefine: IPlugin.IPluginInstance = {
     },
     async getMusicInfo(musicItem) {
         if (!musicItem.artwork) {
+            if (!musicItem.localPath || (await onlineFiles([musicItem.localPath])).size)
+                return null;
             const meta = await parseAudioMeta(musicItem.localPath!, {
                 skipCovers: false,
                 skipLyrics: true,

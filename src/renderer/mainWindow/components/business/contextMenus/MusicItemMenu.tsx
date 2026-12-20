@@ -12,7 +12,14 @@ import localMusic from '@infra/localMusic/renderer';
 import fsUtil from '@infra/fsUtil/renderer';
 import systemUtil from '@infra/systemUtil/renderer';
 import i18n from '@infra/i18n/renderer';
-import { LOCAL_PLUGIN_NAME } from '@common/constant';
+import { LOCAL_PLUGIN_NAME, PlayerState } from '@common/constant';
+import { compositeKey, isSameMedia } from '@common/mediaKey';
+import { allowed } from '@infra/localMusic/common/storage';
+import {
+    store,
+    currentMusicAtom,
+    playerStateAtom,
+} from '@renderer/mainWindow/core/trackPlayer/store';
 import { PLAY_QUEUE_PLAYLIST_ID, DOWNLOADED_PLAYLIST_ID } from '@infra/playlist/common/constant';
 import {
     Fingerprint,
@@ -23,6 +30,7 @@ import {
     ListX,
     Trash2,
     Download,
+    HardDrive,
     FolderOpen,
     PenLine,
     Info,
@@ -324,8 +332,62 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
         }
     }
 
-    // ── 下载（全部已下载时隐藏，部分已下载时过滤） ──
-    {
+    if (window.globalContext.platform === 'win32') {
+        const check = async (item: IMusic.IMusicItem) => {
+            if (downloadManager.getActiveTaskStatus(compositeKey(item.platform, String(item.id))))
+                return 'busy';
+            if (item.platform !== LOCAL_PLUGIN_NAME && !downloadManager.isDownloaded(item))
+                return 'plugin';
+            return localMusic.storageState({ platform: item.platform, id: item.id });
+        };
+        const ready = Promise.all(items.map(check)).catch((err) => {
+            console.error('Storage check failed', err);
+            return [] as Awaited<ReturnType<typeof check>>[];
+        });
+        for (const action of ['download', 'release'] as const) {
+            const can = (state: Awaited<ReturnType<typeof check>>, i: number) =>
+                state === 'plugin'
+                    ? action === 'download'
+                    : allowed(state, action) &&
+                      (action !== 'release' ||
+                          !isSameMedia(store.get(currentMusicAtom), items[i]) ||
+                          ![PlayerState.Playing, PlayerState.Buffering].includes(
+                              store.get(playerStateAtom),
+                          ));
+            const run = async () => {
+                try {
+                    const states = await Promise.all(items.map(check));
+                    const plugins: IMusic.IMusicItem[] = [];
+                    for (const [i, state] of states.entries()) {
+                        if (!can(state, i)) continue;
+                        const { platform, id } = items[i];
+                        if (state === 'plugin') plugins.push(items[i]);
+                        else await localMusic.storageChange({ platform, id }, action);
+                    }
+                    if (plugins.length)
+                        await downloadManager.addTasksBatch({ musicItems: plugins });
+                } catch {
+                    showToast(i18n.t('local_music.cloud_error'), { type: 'error' });
+                }
+            };
+            entries.push({
+                id: action,
+                icon: action === 'download' ? <Download /> : <HardDrive />,
+                label: i18n.t(
+                    action === 'download' ? 'local_music.download_here' : 'local_music.free_space',
+                ),
+                enabledWhen: ready.then((states) => states.some(can)),
+                onClick: () =>
+                    action === 'release'
+                        ? showModal('ConfirmModal', {
+                              title: i18n.t('local_music.free_space'),
+                              message: i18n.t('local_music.release_confirm'),
+                              onConfirm: run,
+                          })
+                        : void run(),
+            });
+        }
+    } else {
         const notDownloaded = items.filter(
             (item) =>
                 downloadManager.isDownloaded(item) === null && item.platform !== LOCAL_PLUGIN_NAME,

@@ -9,6 +9,7 @@
  */
 import { app, BrowserWindow, dialog, ipcMain, screen, shell } from 'electron';
 import fs from 'fs';
+import { audioCache } from '@infra/localMusic/main/cloudPlayback';
 import fsp from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -147,7 +148,10 @@ class SystemUtil {
         ipcMain.handle(IPC.GET_CACHE_SIZE, async (evt) => {
             const win = BrowserWindow.fromWebContents(evt.sender);
             if (win) {
-                return win.webContents.session.getCacheSize?.();
+                const sessionSize = await win.webContents.session.getCacheSize();
+                return (
+                    sessionSize + (process.platform === 'win32' ? await audioCache().usage() : 0)
+                );
             }
             return NaN;
         });
@@ -156,6 +160,10 @@ class SystemUtil {
             const win = BrowserWindow.fromWebContents(evt.sender);
             if (win) {
                 win.webContents.session.clearCache?.();
+                if (process.platform === 'win32')
+                    void audioCache()
+                        .clear()
+                        .catch((err) => console.error('Audio cache clear failed', err));
             }
         });
 

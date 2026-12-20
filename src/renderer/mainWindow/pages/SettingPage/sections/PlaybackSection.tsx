@@ -2,10 +2,89 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsCard } from '../components/SettingsCard';
 import { SettingRow } from '../components/SettingRow';
+import { Button } from '@renderer/mainWindow/components/ui/Button';
 import { Select } from '@renderer/mainWindow/components/ui/Select';
+import { showToast } from '@renderer/mainWindow/components/ui/Toast';
+import localMusic from '@infra/localMusic/renderer';
 import { useConfigValue } from '@renderer/common/hooks/useConfigValue';
 import appConfig from '@infra/appConfig/renderer';
 import type { IAudioOutputDevice } from '@appTypes/infra/appConfig';
+
+function cloudLoginError(error: unknown) {
+    const message = String(error);
+    if (message.includes('MUSIX_ONEDRIVE_ACCOUNT')) return 'local_music.cloud_account';
+    if (message.includes('MUSIX_ONEDRIVE_CLIENT_ID')) return 'local_music.cloud_setup';
+    if (message.includes('MUSIX_ONEDRIVE_STORAGE')) return 'local_music.cloud_storage';
+    if (message.includes('MUSIX_ONEDRIVE_BROWSER')) return 'local_music.cloud_browser';
+    if (message.includes('MUSIX_ONEDRIVE_TIMEOUT')) return 'local_music.cloud_timeout';
+    if (message.includes('MUSIX_ONEDRIVE_DENIED')) return 'local_music.cloud_denied';
+    return 'local_music.cloud_error';
+}
+
+function OneDriveStreaming() {
+    const { t } = useTranslation();
+    const [active, setActive] = useState(false);
+    const [busy, setBusy] = useState(true);
+    const [connecting, setConnecting] = useState(false);
+
+    useEffect(() => {
+        localMusic
+            .cloudSession('status')
+            .then(setActive)
+            .catch(() => {
+                showToast(t('local_music.cloud_error'), { type: 'error' });
+            })
+            .finally(() => setBusy(false));
+    }, [t]);
+
+    const toggle = async () => {
+        if (connecting) {
+            try {
+                await localMusic.cloudSession('cancel');
+            } catch (error) {
+                showToast(t(cloudLoginError(error)), { type: 'error' });
+            }
+            return;
+        }
+        setBusy(true);
+        setConnecting(!active);
+        try {
+            setActive(await localMusic.cloudSession(active ? 'disconnect' : 'connect'));
+        } catch (error) {
+            showToast(t(cloudLoginError(error)), { type: 'error' });
+        } finally {
+            setConnecting(false);
+            setBusy(false);
+        }
+    };
+
+    return (
+        <SettingRow
+            label={t('settings.playback.onedrive_streaming')}
+            description={t(
+                connecting
+                    ? 'settings.playback.onedrive_waiting'
+                    : 'settings.playback.onedrive_streaming_desc',
+            )}
+            control={
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={busy && !connecting}
+                    onClick={toggle}
+                >
+                    {t(
+                        connecting
+                            ? 'common.cancel'
+                            : active
+                              ? 'settings.playback.disconnect_streaming'
+                              : 'settings.playback.connect_streaming',
+                    )}
+                </Button>
+            }
+        />
+    );
+}
 
 /**
  * 播放设置
@@ -178,6 +257,7 @@ export function PlaybackSection() {
                     />
                 }
             />
+            {window.globalContext.platform === 'win32' && <OneDriveStreaming />}
         </SettingsCard>
     );
 }

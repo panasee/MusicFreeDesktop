@@ -430,6 +430,11 @@
             "device_removed_label": "When device disconnected",
             "device_removed_desc": "Playback behavior when output device is disconnected",
             "continue_playing": "Continue playing",
+            "onedrive_streaming": "OneDrive streaming",
+            "onedrive_streaming_desc": "Stream and cache only when a song is unavailable locally. Sign-in credentials are encrypted on this PC and kept across restarts until you turn streaming off.",
+            "onedrive_waiting": "Finish signing in using your default browser. For an invalid redirect_uri, add http://localhost under Mobile and desktop applications in Entra.",
+            "connect_streaming": "Sign in and enable",
+            "disconnect_streaming": "Turn off streaming",
             "case_sensitive_label": "Case-sensitive search in playlist",
             "case_sensitive_desc": "Enable case-sensitive search",
             "case_insensitive": "Case-insensitive",
@@ -566,13 +571,9 @@
             "current_version_label": "Current Version",
             "official_site_link": "Official Website",
             "issues_link": "Report Issues",
-            "contact_author_title": "Contact Author",
-            "contact_author_subtitle": "Follow on these platforms for latest updates",
-            "author_label": "Author",
-            "author_name": "maotoumao",
-            "xiaohongshu": "Xiaohongshu",
-            "wechat_alt": "WeChat Official Account: upup-fun",
-            "wechat_hint": "Search for upup-fun on WeChat"
+            "author_label": "Original author",
+            "fork_author_label": "Fork developer",
+            "author_name": "maotoumao"
         }
     },
     "theme": {
@@ -616,6 +617,18 @@
         "fail": "Import failed: {{reason}}"
     },
     "local_music": {
+        "download_here": "Download to this device",
+        "free_space": "Free up space",
+        "release_confirm": "Ask OneDrive to free up space for the selected files. Cloud originals and playlists stay intact. Playback may need a connection.",
+        "cloud_account": "Streaming stopped. Check that the signed-in account matches your personal OneDrive sync folder.",
+        "cloud_reauth": "OneDrive needs authorization again. Turn streaming off in Playback settings, then sign in to enable it again.",
+        "cloud_storage": "Unable to save OneDrive credentials securely. Check Windows encryption and local folder permissions.",
+        "cloud_disabled": "File not available locally. Download it via OneDrive or enable OneDrive streaming in Playback settings.",
+        "cloud_setup": "Set MUSIX_ONEDRIVE_CLIENT_ID and restart MusicFree.",
+        "cloud_browser": "Could not open the sign-in page. Check your default Windows browser and try again.",
+        "cloud_timeout": "No sign-in response within 3 minutes. Check the browser and the http://localhost redirect in Entra.",
+        "cloud_denied": "OneDrive access was denied. Streaming remains off.",
+        "cloud_error": "Could not access the track or change its local state. Check your connection, sign-in and sync status.",
         "title": "Local Music",
         "scan_folder": "Scan Folders",
         "search_placeholder": "Search local music",

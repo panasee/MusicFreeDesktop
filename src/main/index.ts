@@ -4,7 +4,7 @@ import requestForwarder from '@infra/requestForwarder/main';
 import appConfig from '@infra/appConfig/main';
 import shortCut from '@infra/shortCut/main';
 import pluginManager from '@infra/pluginManager/main';
-import { app } from 'electron';
+import { app, protocol } from 'electron';
 import windowManager from '@main/core/windowManager';
 import type { IWindowManager } from '@appTypes/main/windowManager';
 import appSync from '@infra/appSync/main';
@@ -28,6 +28,14 @@ import windowDrag from '@infra/windowDrag/main';
 import { LOCAL_PLUGIN_HASH } from '@common/constant';
 import fs from 'fs';
 import path from 'path';
+
+if (process.platform === 'win32')
+    protocol.registerSchemesAsPrivileged([
+        {
+            scheme: 'musix-stream',
+            privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true },
+        },
+    ]);
 
 // ─── Phase 0: Portable 模式检测（仅 Windows） ───
 // 若 exe 同级目录下存在 portable/ 文件夹，则将 appData/userData 重定向至该目录，
@@ -136,6 +144,7 @@ async function bootstrapInfra(windowManager: IWindowManager) {
     });
 
     localMusic.setup({
+        musicItemProvider,
         db: database,
         windowManager,
         appConfig,
@@ -229,8 +238,10 @@ app.on('will-quit', async (event) => {
     await logger.dispose();
     database.dispose(); // 最后关闭 DB
 
-    // 使用 app.exit() 直接退出，不再触发 will-quit 事件
-    app.exit(0);
+    // Windows 首次使用 safeStorage 后需要正常退出，让 Electron 写入加密密钥。
+    // 再次触发 will-quit 时由 isCleaningUp 放行，不重复清理。
+    if (process.platform === 'win32') app.quit();
+    else app.exit(0);
 });
 
 app.on('activate', () => {

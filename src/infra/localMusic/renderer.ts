@@ -12,8 +12,13 @@ import type { IScanFolder, IScanProgress, IScanResult } from '@appTypes/infra/lo
 
 // ─── Preload Bridge ───
 
+import type { StorageState, StorageAction, CloudSessionAction } from './common/storage';
 interface IMod {
-    getAllMusicItems(): Promise<IMusic.IMusicItem[]>;
+    cloudSession(action: CloudSessionAction): Promise<boolean>;
+    cloudSource(item: IMedia.IMediaBase): Promise<string | null>;
+    storageState(item: IMedia.IMediaBase): Promise<StorageState>;
+    storageChange(item: IMedia.IMediaBase, action: StorageAction): Promise<void>;
+    getAllMusicItems(checkCloud?: boolean): Promise<IMusic.IMusicItem[]>;
 
     getScanFolders(): Promise<IScanFolder[]>;
     syncScanFolders(folderPaths: string[]): Promise<IScanResult>;
@@ -35,13 +40,17 @@ const mod = window[CONTEXT_BRIDGE_KEY as any] as unknown as IMod;
 // ─── LocalMusicRenderer ───
 
 class LocalMusicRenderer {
+    cloudSession = mod.cloudSession;
+    cloudSource = mod.cloudSource;
+    storageState = mod.storageState;
+    storageChange = mod.storageChange;
     /** No-op：保持 bootstrap 调用兼容 */
     async setup() {}
 
     // ─── 全量歌曲（异步 IPC） ───
 
-    public getAllMusicItems(): Promise<IMusic.IMusicItem[]> {
-        return mod.getAllMusicItems();
+    public getAllMusicItems(checkCloud = false): Promise<IMusic.IMusicItem[]> {
+        return mod.getAllMusicItems(checkCloud);
     }
 
     // ─── 删除 ───

@@ -106,7 +106,7 @@ export function MusixImport({ disabled }: { disabled: boolean }) {
         const cache = hashCache(full ? undefined : await cacheFile(), full);
         const result = await preview(
             data,
-            await localMusic.getAllMusicItems(),
+            await localMusic.getAllMusicItems(true),
             port,
             (item, sizes) => {
                 const path = item.localPath;
@@ -115,7 +115,11 @@ export function MusixImport({ disabled }: { disabled: boolean }) {
                     path,
                     sizes,
                     () => fsUtil.audioStamp(path),
-                    () => fsUtil.hashAudio(path),
+                    () => {
+                        if (item.onlineOnly)
+                            throw new Error('Online-only audio cannot be hashed locally');
+                        return fsUtil.hashAudio(path);
+                    },
                 );
             },
             progress,

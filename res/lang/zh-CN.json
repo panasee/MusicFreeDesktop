@@ -430,6 +430,11 @@
             "device_removed_label": "设备断开时",
             "device_removed_desc": "输出设备断开后的播放行为",
             "continue_playing": "继续播放",
+            "onedrive_streaming": "OneDrive 串流",
+            "onedrive_streaming_desc": "仅在本地缺少歌曲时串流并缓存。登录凭据在本机加密保存，重启后仍启用，手动关闭时清除。",
+            "onedrive_waiting": "请在默认浏览器中完成登录。若网页提示 redirect_uri 无效，请在 Entra 的“移动和桌面应用程序”中添加 http://localhost。",
+            "connect_streaming": "登录并启用",
+            "disconnect_streaming": "关闭串流",
             "case_sensitive_label": "歌单内搜索区分大小写",
             "case_sensitive_desc": "开启后搜索时区分大小写",
             "case_insensitive": "不区分",
@@ -566,13 +571,9 @@
             "current_version_label": "当前版本",
             "official_site_link": "官方网站",
             "issues_link": "问题反馈",
-            "contact_author_title": "联系作者",
-            "contact_author_subtitle": "关注以下平台，获取最新动态与更新",
-            "author_label": "作者",
-            "author_name": "猫头猫",
-            "xiaohongshu": "小红书",
-            "wechat_alt": "微信公众号: 一只猫头猫",
-            "wechat_hint": "微信搜一搜「一只猫头猫」关注"
+            "author_label": "原作者",
+            "fork_author_label": "本版开发",
+            "author_name": "猫头猫"
         }
     },
     "theme": {
@@ -616,6 +617,18 @@
         "fail": "导入失败：{{reason}}"
     },
     "local_music": {
+        "download_here": "下载到本地",
+        "free_space": "释放本地空间",
+        "release_confirm": "通过 OneDrive 释放所选文件的本地空间，保留云端原件和歌单。下次播放可能需要联网。",
+        "cloud_account": "无法确认登录账号与本机 OneDrive 一致，已停止串流。请核对个人账号和同步目录。",
+        "cloud_reauth": "OneDrive 需要重新授权。请在播放设置中关闭串流，再点击“登录并启用”。",
+        "cloud_storage": "无法在本机安全保存 OneDrive 登录凭据，请检查 Windows 加密服务和本地目录权限。",
+        "cloud_disabled": "歌曲尚未保存在本机。可右键下载到本地，或在播放设置中启用 OneDrive 串流。",
+        "cloud_setup": "请先配置 MUSIX_ONEDRIVE_CLIENT_ID，再重启播放器。",
+        "cloud_browser": "无法打开登录页，请检查 Windows 默认浏览器后重试。",
+        "cloud_timeout": "3 分钟内未收到登录回调。请检查浏览器和 Entra 中的 http://localhost 配置。",
+        "cloud_denied": "未获得 OneDrive 访问授权，串流未开启。",
+        "cloud_error": "无法访问云端歌曲或更改本地状态，请检查网络、登录和同步状态。",
         "title": "本地音乐",
         "scan_folder": "扫描文件夹",
         "search_placeholder": "搜索本地音乐",

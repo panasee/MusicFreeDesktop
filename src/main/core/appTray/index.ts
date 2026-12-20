@@ -95,13 +95,18 @@ class AppTray {
             globalContext.isWin10OrAbove &&
             appConfig.getConfigByKey('normal.useCustomTrayMenu') !== false
         ) {
-            this.nativeTrayMenu = await NativeTrayMenu.create(windowManager);
+            const menu = await NativeTrayMenu.create(windowManager);
+            if (!this.tray) {
+                menu?.destroy();
+                return;
+            }
+            this.nativeTrayMenu = menu;
         }
 
         if (this.nativeTrayMenu) {
             // Native 模式：手动处理右键事件
-            tray.on('right-click', (_event) => {
-                this.nativeTrayMenu!.showAt();
+            tray.on('right-click', () => {
+                this.nativeTrayMenu?.showAt();
             });
         }
 
@@ -166,8 +171,11 @@ class AppTray {
         this.tray.setTitle(title.length > 7 ? ` ${title}...` : ` ${title}`);
     }
 
-    /** 释放原生托盘菜单资源 */
+    /** 异步退出期间仍可能收到点击，先停止托盘事件，再释放原生菜单。 */
     public dispose(): void {
+        this.tray?.removeAllListeners();
+        this.tray?.destroy();
+        this.tray = null;
         this.nativeTrayMenu?.destroy();
         this.nativeTrayMenu = null;
     }
@@ -175,10 +183,11 @@ class AppTray {
     // ─── 菜单刷新调度 ───
 
     private refreshMenu(): void {
-        if (this.refreshPending) return;
+        if (!this.tray || this.refreshPending) return;
         this.refreshPending = true;
         setTimeout(() => {
             this.refreshPending = false;
+            if (!this.tray) return;
             this.updateTooltip();
 
             if (this.nativeTrayMenu) {

@@ -27,6 +27,7 @@ export async function parseFileMetadata(
     fileMtime: number,
     scanFolderId: string,
     mediaMeta: IMediaMetaProvider,
+    onlineOnly = false,
 ): Promise<ILocalMusicItem> {
     const parsed = path.parse(filePath);
     const folder = parsed.dir;
@@ -46,7 +47,9 @@ export async function parseFileMetadata(
     }
 
     // ─── 2. 解析文件元数据 ───
-    const meta = await parseAudioMeta(filePath, { skipCovers: true, skipLyrics: true });
+    const meta = onlineOnly
+        ? {}
+        : await parseAudioMeta(filePath, { skipCovers: true, skipLyrics: true });
 
     return {
         filePath,

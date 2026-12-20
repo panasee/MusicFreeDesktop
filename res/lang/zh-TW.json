@@ -430,6 +430,11 @@
             "device_removed_label": "設備斷開時",
             "device_removed_desc": "輸出設備斷開後的播放行為",
             "continue_playing": "繼續播放",
+            "onedrive_streaming": "OneDrive 串流",
+            "onedrive_streaming_desc": "僅在本機缺少歌曲時串流並快取。登入憑證會加密儲存在本機，重新啟動後仍啟用，手動關閉時清除。",
+            "onedrive_waiting": "請在預設瀏覽器中完成登入。若網頁提示 redirect_uri 無效，請在 Entra 的「行動和桌面應用程式」中新增 http://localhost。",
+            "connect_streaming": "登入並啟用",
+            "disconnect_streaming": "關閉串流",
             "case_sensitive_label": "歌單內搜尋區分大小寫",
             "case_sensitive_desc": "開啟後搜尋時區分大小寫",
             "case_insensitive": "不區分",
@@ -566,13 +571,9 @@
             "current_version_label": "當前版本",
             "official_site_link": "官方網站",
             "issues_link": "問題回報",
-            "contact_author_title": "聯絡作者",
-            "contact_author_subtitle": "關注以下平台，獲取最新動態與更新",
-            "author_label": "作者",
-            "author_name": "貓頭貓",
-            "xiaohongshu": "小紅書",
-            "wechat_alt": "微信公眾號: 一隻貓頭貓",
-            "wechat_hint": "微信搜一搜「一隻貓頭貓」關注"
+            "author_label": "原作者",
+            "fork_author_label": "本版開發",
+            "author_name": "貓頭貓"
         }
     },
     "theme": {
@@ -616,6 +617,18 @@
         "fail": "匯入失敗：{{reason}}"
     },
     "local_music": {
+        "download_here": "下載到本機",
+        "free_space": "釋放本機空間",
+        "release_confirm": "透過 OneDrive 釋放所選檔案的本機空間，保留雲端原檔和歌單。下次播放可能需要連線。",
+        "cloud_account": "無法確認登入帳號與本機 OneDrive 一致，已停止串流。請核對個人帳號和同步目錄。",
+        "cloud_reauth": "OneDrive 需要重新授權。請在播放設定中關閉串流，再登入並啟用。",
+        "cloud_storage": "無法在本機安全儲存 OneDrive 登入憑證，請檢查 Windows 加密服務和本機目錄權限。",
+        "cloud_disabled": "歌曲尚未儲存在本機。可按右鍵下載到本機，或在播放設定中啟用 OneDrive 串流。",
+        "cloud_setup": "請先設定 MUSIX_ONEDRIVE_CLIENT_ID，再重新啟動播放器。",
+        "cloud_browser": "無法開啟登入頁面，請檢查 Windows 預設瀏覽器後再試。",
+        "cloud_timeout": "3 分鐘內未收到登入回應。請檢查瀏覽器與 Entra 中的 http://localhost 設定。",
+        "cloud_denied": "未取得 OneDrive 存取授權，串流未開啟。",
+        "cloud_error": "無法存取雲端歌曲或變更本機狀態，請檢查網路、登入和同步狀態。",
         "title": "本地音樂",
         "scan_folder": "掃描資料夾",
         "search_placeholder": "搜尋本地音樂",
