@@ -1,3 +1,15 @@
+## Musix for Windows
+
+This fork of [MusicFree Desktop](https://github.com/maotoumao/MusicFreeDesktop) lets you use the same personal music library and playlist order on Windows and Android.
+
+- **Import playlists from Musix Manager.** Open a local playlist snapshot. By default, imports only add missing entries. With a v2 snapshot, you can preview changes and back up your playlists before mirroring names, tracks and track order.
+- **Play local files first.** Enable OneDrive streaming in playback settings to stream and cache tracks that are only available online.
+- **Choose what stays offline.** Right-click a OneDrive track to download it or free up local space. Clearing the playback cache leaves manual downloads intact. Freeing up space keeps the cloud original and playlist entries.
+
+**Choose the Musix build.** Look for `-Musix` in the installer filename, as in `1.0.2-Musix.1`. The number after `Musix` identifies the revision. In-app upstream notices show release notes only. The original documentation and official download links below refer to the upstream project.
+
+---
+
 <div align="center">
 
 # 🎵 MusicFree Desktop
