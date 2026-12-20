@@ -6,7 +6,6 @@ import { Button } from '@renderer/mainWindow/components/ui/Button';
 import { Badge } from '@renderer/mainWindow/components/ui/Badge';
 import { CheckboxGroup } from '@renderer/mainWindow/components/ui/CheckboxGroup';
 import { syncKV } from '@renderer/common/kvStore';
-import systemUtil from '@infra/systemUtil/renderer';
 import type { IUpdateInfo } from '@appTypes/infra/systemUtil';
 import { pickChangeLog, splitChangeLogTag } from './changeLog';
 import './index.scss';
@@ -20,13 +19,13 @@ export interface UpdateModalProps {
 /**
  * UpdateModal — 软件更新提示弹窗（业务组件）
  *
- * 启动时检测到新版本后弹出，展示版本号、更新日志和下载链接。
+ * 启动时检测到新版本后弹出，仅展示上游版本号和更新日志。
  * 用户可勾选"不再提示此版本"，将版本号写入 localStorage，
  * 下次启动时跳过该版本（及更低版本）的提示。
  */
 export default function UpdateModal({ close, updateInfo }: UpdateModalProps) {
     const { t, i18n } = useTranslation();
-    const { version, download } = updateInfo;
+    const { version } = updateInfo;
     const changeLog = pickChangeLog(updateInfo, i18n.language);
 
     const [skipChecked, setSkipChecked] = useState(
@@ -46,16 +45,6 @@ export default function UpdateModal({ close, updateInfo }: UpdateModalProps) {
         [version],
     );
 
-    const handleDownload = useCallback(
-        (url: string) => {
-            systemUtil.openExternal(url);
-            close();
-        },
-        [close],
-    );
-
-    const hasDownload = download && download.length > 0;
-
     return (
         <Modal
             open
@@ -69,22 +58,9 @@ export default function UpdateModal({ close, updateInfo }: UpdateModalProps) {
                         options={[{ value: 'skip', label: t('app.skip_version') }]}
                         onChange={handleSkipChange}
                     />
-                    {hasDownload && (
-                        <div className="update-modal__actions">
-                            {download.map((url, i) => (
-                                <Button
-                                    key={url}
-                                    variant={i === 0 ? 'primary' : 'secondary'}
-                                    size="sm"
-                                    onClick={() => handleDownload(url)}
-                                >
-                                    {download.length > 1
-                                        ? t('app.download_link', { index: i + 1 })
-                                        : t('app.go_download')}
-                                </Button>
-                            ))}
-                        </div>
-                    )}
+                    <Button variant="primary" size="sm" onClick={close}>
+                        {t('common.close')}
+                    </Button>
                 </div>
             }
         >
